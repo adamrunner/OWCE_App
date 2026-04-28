@@ -6,7 +6,7 @@ struct BoardListView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Group {
                 if let connectedBoardState = viewModel.connectedBoardState {
                     BoardDashboardView(
                         state: connectedBoardState,
@@ -14,44 +14,46 @@ struct BoardListView: View {
                         unlockInstructions: viewModel.unlockInstructions,
                         disconnect: viewModel.disconnect
                     )
-                }
-
-                if viewModel.boards.isEmpty && viewModel.connectedBoardState == nil {
-                    Section {
-                        ContentUnavailableView("No Boards", systemImage: "dot.radiowaves.left.and.right")
-                            .frame(maxWidth: .infinity, minHeight: 240)
-                    }
                 } else {
-                    Section {
-                        ForEach(viewModel.boards) { board in
-                            Button {
-                                viewModel.connect(to: board)
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(board.name)
-                                            .font(.headline)
-                                        Text(board.discovery.id)
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                    List {
+                        if viewModel.boards.isEmpty {
+                            Section {
+                                ContentUnavailableView("No Boards", systemImage: "dot.radiowaves.left.and.right")
+                                    .frame(maxWidth: .infinity, minHeight: 240)
+                            }
+                        } else {
+                            Section {
+                                ForEach(viewModel.boards) { board in
+                                    Button {
+                                        viewModel.connect(to: board)
+                                    } label: {
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                Text(board.name)
+                                                    .font(.headline)
+                                                Text(board.discovery.id)
+                                                    .font(.caption)
+                                                    .foregroundStyle(.secondary)
+                                            }
+
+                                            Spacer()
+
+                                            Text("\(board.rssi)")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
-
-                                    Spacer()
-
-                                    Text("\(board.rssi)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
                                 }
+                            } header: {
+                                Text(viewModel.statusText)
                             }
                         }
-                    } header: {
-                        Text(viewModel.statusText)
                     }
                 }
             }
             .navigationTitle("OWCE")
             .toolbar {
-                if viewModel.canRunSimulatorDemo {
+                if viewModel.canRunSimulatorDemo && viewModel.connectedBoardState == nil {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Demo") {
                             viewModel.startSimulatorDemo()
@@ -59,12 +61,14 @@ struct BoardListView: View {
                     }
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(viewModel.isScanning ? "Stop" : "Scan") {
-                        if viewModel.isScanning {
-                            viewModel.stopScanning()
-                        } else {
-                            viewModel.startScanning()
+                if viewModel.connectedBoardState == nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(viewModel.isScanning ? "Stop" : "Scan") {
+                            if viewModel.isScanning {
+                                viewModel.stopScanning()
+                            } else {
+                                viewModel.startScanning()
+                            }
                         }
                     }
                 }

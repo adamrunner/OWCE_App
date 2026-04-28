@@ -13,6 +13,7 @@
 		0A1000010000000000000004 /* OWCECore in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1000010000000000000061 /* OWCECore */; };
 		0A1000010000000000000005 /* OWCEBluetooth in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1000010000000000000062 /* OWCEBluetooth */; };
 		0A1000010000000000000006 /* BoardDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1000010000000000000016 /* BoardDashboardView.swift */; };
+		0A1000010000000000000007 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 0A1000010000000000000017 /* LaunchScreen.storyboard */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -22,6 +23,7 @@
 		0A1000010000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		0A1000010000000000000015 /* OWCEiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OWCEiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1000010000000000000016 /* BoardDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardDashboardView.swift; sourceTree = "<group>"; };
+		0A1000010000000000000017 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,6 +55,7 @@
 				0A1000010000000000000013 /* BoardListView.swift */,
 				0A1000010000000000000016 /* BoardDashboardView.swift */,
 				0A1000010000000000000014 /* Info.plist */,
+				0A1000010000000000000017 /* LaunchScreen.storyboard */,
 			);
 			path = OWCEiOS;
 			sourceTree = "<group>";
@@ -131,6 +134,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0A1000010000000000000007 /* LaunchScreen.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
