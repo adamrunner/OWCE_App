@@ -1,0 +1,36 @@
+import Foundation
+
+public enum BoardUUIDs {
+    public static let service = UUID(uuidString: "E659F300-EA98-11E3-AC10-0800200C9A66")!
+
+    public static let serialNumber = "E659F301-EA98-11E3-AC10-0800200C9A66"
+    public static let rideMode = "E659F302-EA98-11E3-AC10-0800200C9A66"
+    public static let batteryPercent = "E659F303-EA98-11E3-AC10-0800200C9A66"
+    public static let batteryLow5 = "E659F304-EA98-11E3-AC10-0800200C9A66"
+    public static let batteryLow20 = "E659F305-EA98-11E3-AC10-0800200C9A66"
+    public static let batterySerial = "E659F306-EA98-11E3-AC10-0800200C9A66"
+    public static let pitch = "E659F307-EA98-11E3-AC10-0800200C9A66"
+    public static let roll = "E659F308-EA98-11E3-AC10-0800200C9A66"
+    public static let yaw = "E659F309-EA98-11E3-AC10-0800200C9A66"
+    public static let tripOdometer = "E659F30A-EA98-11E3-AC10-0800200C9A66"
+    public static let rpm = "E659F30B-EA98-11E3-AC10-0800200C9A66"
+    public static let lightMode = "E659F30C-EA98-11E3-AC10-0800200C9A66"
+    public static let lightsFront = "E659F30D-EA98-11E3-AC10-0800200C9A66"
+    public static let lightsBack = "E659F30E-EA98-11E3-AC10-0800200C9A66"
+    public static let statusError = "E659F30F-EA98-11E3-AC10-0800200C9A66"
+    public static let temperature = "E659F310-EA98-11E3-AC10-0800200C9A66"
+    public static let firmwareRevision = "E659F311-EA98-11E3-AC10-0800200C9A66"
+    public static let currentAmps = "E659F312-EA98-11E3-AC10-0800200C9A66"
+    public static let tripAmpHours = "E659F313-EA98-11E3-AC10-0800200C9A66"
+    public static let tripRegenAmpHours = "E659F314-EA98-11E3-AC10-0800200C9A66"
+    public static let batteryTemperature = "E659F315-EA98-11E3-AC10-0800200C9A66"
+    public static let batteryVoltage = "E659F316-EA98-11E3-AC10-0800200C9A66"
+    public static let safetyHeadroom = "E659F317-EA98-11E3-AC10-0800200C9A66"
+    public static let hardwareRevision = "E659F318-EA98-11E3-AC10-0800200C9A66"
+    public static let lifetimeOdometer = "E659F319-EA98-11E3-AC10-0800200C9A66"
+    public static let lifetimeAmpHours = "E659F31A-EA98-11E3-AC10-0800200C9A66"
+    public static let batteryCells = "E659F31B-EA98-11E3-AC10-0800200C9A66"
+    public static let lastErrorCode = "E659F31C-EA98-11E3-AC10-0800200C9A66"
+    public static let serialRead = "E659F3FE-EA98-11E3-AC10-0800200C9A66"
+    public static let serialWrite = "E659F3FF-EA98-11E3-AC10-0800200C9A66"
+}
