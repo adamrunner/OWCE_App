@@ -9,6 +9,8 @@ struct BoardDashboardView: View {
     let recordingEventCount: Int
     let recordingFileName: String?
     let savedRideFiles: [RideRecordingFile]
+    let batteryPercentageMode: BatteryPercentageMode
+    let batteryVoltageProfile: BatteryVoltageProfile
     let startRecording: () -> Void
     let stopRecording: () -> Void
     let refreshRideFiles: () -> Void
@@ -25,7 +27,11 @@ struct BoardDashboardView: View {
                 }
 
                 DashboardPanel {
-                    PrimaryTelemetry(state: state)
+                    PrimaryTelemetry(
+                        state: state,
+                        batteryPercentageMode: batteryPercentageMode,
+                        batteryVoltageProfile: batteryVoltageProfile
+                    )
                 }
 
                 DashboardPanel(title: "Recording") {
@@ -41,7 +47,11 @@ struct BoardDashboardView: View {
                 }
 
                 DashboardPanel(title: "Battery") {
-                    BatteryTelemetry(state: state)
+                    BatteryTelemetry(
+                        state: state,
+                        batteryPercentageMode: batteryPercentageMode,
+                        batteryVoltageProfile: batteryVoltageProfile
+                    )
                 }
 
                 DashboardPanel(title: "Power") {
@@ -258,8 +268,16 @@ private struct UnlockNotice: View {
 
 private struct PrimaryTelemetry: View {
     let state: BoardState
+    let batteryPercentageMode: BatteryPercentageMode
+    let batteryVoltageProfile: BatteryVoltageProfile
 
     var body: some View {
+        let batteryDisplay = BatteryDisplay(
+            state: state,
+            mode: batteryPercentageMode,
+            profile: batteryVoltageProfile
+        )
+
         VStack(spacing: 18) {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -281,17 +299,22 @@ private struct PrimaryTelemetry: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("Battery")
+                    Text(batteryDisplay.title)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text("\(state.batteryPercent)%")
+                    Text(batteryDisplay.primaryText)
                         .font(.system(size: 34, weight: .semibold, design: .rounded))
                         .monospacedDigit()
+                    if let secondaryText = batteryDisplay.secondaryText {
+                        Text(secondaryText)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 
-            ProgressView(value: Double(min(state.batteryPercent, 100)), total: 100)
-                .tint(batteryTint)
+            ProgressView(value: Double(batteryDisplay.progressPercent), total: 100)
+                .tint(batteryTint(percent: batteryDisplay.progressPercent))
 
             HStack {
                 CompactStat(title: "Ride Mode", value: state.rideModeName)
@@ -308,10 +331,10 @@ private struct PrimaryTelemetry: View {
         String(format: "%.1f", state.speedMetersPerSecond * 2.23693629)
     }
 
-    private var batteryTint: Color {
-        if state.batteryPercent <= 20 {
+    private func batteryTint(percent: UInt16) -> Color {
+        if percent <= 20 {
             return .red
-        } else if state.batteryPercent <= 40 {
+        } else if percent <= 40 {
             return .orange
         } else {
             return .green
@@ -321,10 +344,22 @@ private struct PrimaryTelemetry: View {
 
 private struct BatteryTelemetry: View {
     let state: BoardState
+    let batteryPercentageMode: BatteryPercentageMode
+    let batteryVoltageProfile: BatteryVoltageProfile
 
     var body: some View {
+        let batteryDisplay = BatteryDisplay(
+            state: state,
+            mode: batteryPercentageMode,
+            profile: batteryVoltageProfile
+        )
+
         VStack(spacing: 0) {
-            DetailRow(title: "Charge", value: "\(state.batteryPercent)%", systemImage: "battery.75percent")
+            DetailRow(title: "Displayed Charge", value: batteryDisplay.primaryText, systemImage: "battery.75percent")
+            DetailRow(title: "BMS Reported", value: "\(state.batteryPercent)%", systemImage: "gauge")
+            if let voltagePercent = batteryDisplay.voltagePercent {
+                DetailRow(title: "Voltage Estimate", value: "\(voltagePercent)%", systemImage: "function")
+            }
             DetailRow(title: "Pack Voltage", value: Format.voltage(state.batteryVoltage), systemImage: "bolt.fill")
 
             if state.batteryCells.voltagesByCell.isEmpty {
@@ -342,6 +377,60 @@ private struct BatteryTelemetry: View {
             if let average = state.batteryCells.averageVoltage {
                 DetailRow(title: "Average Cell", value: Format.voltage(average), systemImage: "equal")
             }
+        }
+    }
+}
+
+private struct BatteryDisplay {
+    let reportedPercent: UInt16
+    let voltagePercent: UInt16?
+    let mode: BatteryPercentageMode
+
+    init(state: BoardState, mode: BatteryPercentageMode, profile: BatteryVoltageProfile) {
+        self.reportedPercent = state.batteryPercent
+        self.voltagePercent = BatteryPercentageCalculator.voltagePercentage(
+            voltage: state.batteryVoltage,
+            profile: profile
+        )
+        self.mode = mode
+    }
+
+    var title: String {
+        switch mode {
+        case .boardReported:
+            "Battery"
+        case .voltageCalculated:
+            "Battery Est."
+        case .boardAndVoltage:
+            "Battery"
+        }
+    }
+
+    var primaryPercent: UInt16 {
+        switch mode {
+        case .boardReported, .boardAndVoltage:
+            reportedPercent
+        case .voltageCalculated:
+            voltagePercent ?? reportedPercent
+        }
+    }
+
+    var progressPercent: UInt16 {
+        min(primaryPercent, 100)
+    }
+
+    var primaryText: String {
+        "\(primaryPercent)%"
+    }
+
+    var secondaryText: String? {
+        switch mode {
+        case .boardReported:
+            nil
+        case .voltageCalculated:
+            "BMS \(reportedPercent)%"
+        case .boardAndVoltage:
+            voltagePercent.map { "Voltage \($0)%" }
         }
     }
 }
@@ -532,6 +621,8 @@ private enum Format {
             recordingEventCount: 0,
             recordingFileName: nil,
             savedRideFiles: [],
+            batteryPercentageMode: .boardAndVoltage,
+            batteryVoltageProfile: .fifteenSeriesLithiumIon,
             startRecording: {},
             stopRecording: {},
             refreshRideFiles: {},

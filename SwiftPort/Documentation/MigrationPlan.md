@@ -39,7 +39,7 @@ The Swift port currently includes:
 - `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, board type detection, battery cell parsing, telemetry reduction, ride log encoding/decoding, ride log summaries, and ride recording.
 - `OWCEBluetooth`, a Swift package target with CoreBluetooth scanning, connection, service discovery, characteristic read/write, notification subscription, byte-order normalization, RSSI updates, and reducer-backed telemetry publishing.
 - `BoardTelemetrySession`, a bootstrap path that reads hardware/firmware revisions, detects lock/handshake requirements, subscribes to live telemetry, reads initial values, emits raw board events for recording, and publishes `BoardState` updates.
-- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a full-screen live dashboard, expose jumpstart instructions, manually start/stop ride recording, list saved ride files, and share `.bin` logs.
+- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a full-screen live dashboard, expose jumpstart instructions, manually start/stop ride recording, list saved ride files, share `.bin` logs, and persist basic dashboard settings.
 - `owce-ride-log`, a SwiftPM command-line tool that reads recorded `.bin` files and reports event count, duration, board info, distance, lifetime mileage, Ah used, Ah regenerated, and net Ah.
 
 Validated on real hardware:
@@ -62,14 +62,12 @@ Build/test status:
 ## Next Engineering Work
 
 1. Add a testable transport protocol for `BoardTelemetrySession` so bootstrap ordering and lock detection can be unit tested without CoreBluetooth.
-2. Add a settings model and settings screen.
-3. Add battery percentage display preferences, including calculated percentage from pack voltage for boards with modified/upgraded batteries where BMS percentage is misleading.
-4. Add ride metadata persistence and a proper ride history screen.
-5. Add location tracking for ride recordings, including route capture, distance cross-checking, and privacy/permission handling.
-6. Implement the legacy Gemini handshake and the jumpstart flow currently detected by `BoardUnlockRequirement`.
-7. Add unit/metric settings and recording preferences.
-8. Validate generated ride `.bin` logs against the legacy parser/import path.
-9. Add a testable export/import path for recorded rides.
+2. Add ride metadata persistence and a proper ride history screen.
+3. Add location tracking for ride recordings, including route capture, distance cross-checking, and privacy/permission handling.
+4. Implement the legacy Gemini handshake and the jumpstart flow currently detected by `BoardUnlockRequirement`.
+5. Add unit/metric settings and recording preferences.
+6. Validate generated ride `.bin` logs against the legacy parser/import path.
+7. Add a testable export/import path for recorded rides.
 
 ## Feature Backlog
 
@@ -78,14 +76,14 @@ Build/test status:
 - Unit preferences: imperial/metric distance, speed, and temperature.
 - Recording preferences: manual recording, possible auto-record on connection or movement, flush interval, and whether to include location data.
 - Battery display mode:
-  - BMS reported percentage.
-  - Voltage-derived percentage.
-  - Both values side by side for diagnostics.
+  - [Done] BMS reported percentage.
+  - [Done] Voltage-derived percentage.
+  - [Done] Both values side by side for diagnostics.
 - Voltage-derived battery calibration:
   - Per-board battery profile.
-  - Configurable full/empty voltage range.
+  - [Done] Configurable full/empty voltage range.
   - Presets for stock boards and common battery upgrades.
-  - Clear labeling when displayed percentage is calculated instead of reported by the board.
+  - [Done] Clear labeling when displayed percentage is calculated instead of reported by the board.
 
 The voltage-derived battery mode is important for modified boards. On the validated Pint, the upgraded battery can be around 50% actual charge while the BMS reports roughly 7%, so the dashboard should not assume the board-reported percentage is always the best user-facing value.
 

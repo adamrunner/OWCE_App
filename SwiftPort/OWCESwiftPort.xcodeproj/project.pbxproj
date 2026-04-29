@@ -14,6 +14,8 @@
 		0A1000010000000000000005 /* OWCEBluetooth in Frameworks */ = {isa = PBXBuildFile; productRef = 0A1000010000000000000062 /* OWCEBluetooth */; };
 		0A1000010000000000000006 /* BoardDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1000010000000000000016 /* BoardDashboardView.swift */; };
 		0A1000010000000000000007 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 0A1000010000000000000017 /* LaunchScreen.storyboard */; };
+		0A1000010000000000000008 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1000010000000000000018 /* AppSettings.swift */; };
+		0A1000010000000000000009 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1000010000000000000019 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +26,8 @@
 		0A1000010000000000000015 /* OWCEiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OWCEiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A1000010000000000000016 /* BoardDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardDashboardView.swift; sourceTree = "<group>"; };
 		0A1000010000000000000017 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		0A1000010000000000000018 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		0A1000010000000000000019 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -54,6 +58,8 @@
 				0A1000010000000000000012 /* BoardScannerViewModel.swift */,
 				0A1000010000000000000013 /* BoardListView.swift */,
 				0A1000010000000000000016 /* BoardDashboardView.swift */,
+				0A1000010000000000000018 /* AppSettings.swift */,
+				0A1000010000000000000019 /* SettingsView.swift */,
 				0A1000010000000000000014 /* Info.plist */,
 				0A1000010000000000000017 /* LaunchScreen.storyboard */,
 			);
@@ -149,6 +155,8 @@
 				0A1000010000000000000002 /* BoardScannerViewModel.swift in Sources */,
 				0A1000010000000000000003 /* BoardListView.swift in Sources */,
 				0A1000010000000000000006 /* BoardDashboardView.swift in Sources */,
+				0A1000010000000000000008 /* AppSettings.swift in Sources */,
+				0A1000010000000000000009 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

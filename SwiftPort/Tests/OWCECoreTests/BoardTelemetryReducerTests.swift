@@ -94,6 +94,22 @@ import Testing
     #expect(state.batteryCells.voltagesByCell[2] == 4.07)
 }
 
+@Test func calculatesBatteryPercentageFromVoltage() {
+    let profile = BatteryVoltageProfile(emptyVoltage: 45.0, fullVoltage: 63.0)
+
+    #expect(BatteryPercentageCalculator.voltagePercentage(voltage: 45.0, profile: profile) == 0)
+    #expect(BatteryPercentageCalculator.voltagePercentage(voltage: 54.0, profile: profile) == 50)
+    #expect(BatteryPercentageCalculator.voltagePercentage(voltage: 63.0, profile: profile) == 100)
+}
+
+@Test func clampsBatteryPercentageFromVoltage() {
+    let profile = BatteryVoltageProfile(emptyVoltage: 45.0, fullVoltage: 63.0)
+
+    #expect(BatteryPercentageCalculator.voltagePercentage(voltage: 40.0, profile: profile) == 0)
+    #expect(BatteryPercentageCalculator.voltagePercentage(voltage: 68.0, profile: profile) == 100)
+    #expect(BatteryPercentageCalculator.voltagePercentage(voltage: 50.0, profile: BatteryVoltageProfile(emptyVoltage: 60.0, fullVoltage: 45.0)) == nil)
+}
+
 private func littleEndianData(_ value: UInt16) -> Data {
     Data([UInt8(value & 0x00FF), UInt8((value & 0xFF00) >> 8)])
 }

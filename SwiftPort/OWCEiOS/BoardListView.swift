@@ -2,7 +2,9 @@ import SwiftUI
 import OWCEBluetooth
 
 struct BoardListView: View {
+    @EnvironmentObject private var settings: AppSettings
     @StateObject private var viewModel = BoardScannerViewModel()
+    @State private var isShowingSettings = false
 
     var body: some View {
         NavigationStack {
@@ -16,6 +18,8 @@ struct BoardListView: View {
                         recordingEventCount: viewModel.recordingEventCount,
                         recordingFileName: viewModel.recordingFileName,
                         savedRideFiles: viewModel.savedRideFiles,
+                        batteryPercentageMode: settings.batteryPercentageMode,
+                        batteryVoltageProfile: settings.batteryVoltageProfile,
                         startRecording: viewModel.startRideRecording,
                         stopRecording: viewModel.stopRideRecording,
                         refreshRideFiles: viewModel.refreshSavedRideFiles,
@@ -60,8 +64,15 @@ struct BoardListView: View {
             }
             .navigationTitle("OWCE")
             .toolbar {
-                if viewModel.canRunSimulatorDemo && viewModel.connectedBoardState == nil {
-                    ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button {
+                        isShowingSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("Settings")
+
+                    if viewModel.canRunSimulatorDemo && viewModel.connectedBoardState == nil {
                         Button("Demo") {
                             viewModel.startSimulatorDemo()
                         }
@@ -79,6 +90,10 @@ struct BoardListView: View {
                         }
                     }
                 }
+            }
+            .sheet(isPresented: $isShowingSettings) {
+                SettingsView()
+                    .environmentObject(settings)
             }
             .alert("Bluetooth", isPresented: errorPresented) {
                 Button("OK", role: .cancel) {
@@ -104,4 +119,5 @@ struct BoardListView: View {
 
 #Preview {
     BoardListView()
+        .environmentObject(AppSettings())
 }
