@@ -11,11 +11,13 @@ let package = Package(
     ],
     products: [
         .library(name: "OWCECore", targets: ["OWCECore"]),
-        .library(name: "OWCEBluetooth", targets: ["OWCEBluetooth"])
+        .library(name: "OWCEBluetooth", targets: ["OWCEBluetooth"]),
+        .executable(name: "owce-ride-log", targets: ["OWCERideLogTool"])
     ],
     targets: [
         .target(name: "OWCECore"),
         .target(name: "OWCEBluetooth", dependencies: ["OWCECore"]),
+        .executableTarget(name: "OWCERideLogTool", dependencies: ["OWCECore"]),
         .testTarget(name: "OWCECoreTests", dependencies: ["OWCECore"])
     ]
 )

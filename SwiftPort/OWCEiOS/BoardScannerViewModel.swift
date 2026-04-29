@@ -10,12 +10,18 @@ final class BoardScannerViewModel: ObservableObject {
     @Published private(set) var connectedBoardState: BoardState?
     @Published private(set) var unlockMessage: String?
     @Published private(set) var unlockInstructions: [String] = []
+    @Published private(set) var isRecordingRide = false
+    @Published private(set) var recordingEventCount = 0
+    @Published private(set) var recordingFileName: String?
+    @Published private(set) var savedRideFiles: [RideRecordingFile] = []
     @Published var errorMessage: String?
 
     private let scanner = CoreBluetoothBoardScanner()
+    private let rideRecorder: RideRecorder?
     private var session: CoreBluetoothBoardSession?
     private var telemetrySession: BoardTelemetrySession?
     private var simulatorDemoTask: Task<Void, Never>?
+    private var preRecordingEvents: [BoardLogEvent] = []
 
     var canRunSimulatorDemo: Bool {
 #if targetEnvironment(simulator)
@@ -26,6 +32,8 @@ final class BoardScannerViewModel: ObservableObject {
     }
 
     init() {
+        rideRecorder = try? RideRecorder()
+
         scanner.onAvailabilityChanged = { [weak self] availability in
             Task { @MainActor in
                 self?.statusText = availability.displayName
@@ -45,6 +53,8 @@ final class BoardScannerViewModel: ObservableObject {
                 self?.connectedBoardState = nil
                 self?.unlockMessage = nil
                 self?.unlockInstructions = []
+                self?.resetRecordingState()
+                self?.refreshSavedRideFiles()
                 self?.statusText = error == nil ? "Disconnected" : "Disconnected: \(error?.localizedDescription ?? "Unknown error")"
             }
         }
@@ -56,6 +66,8 @@ final class BoardScannerViewModel: ObservableObject {
                 self?.isScanning = false
             }
         }
+
+        refreshSavedRideFiles()
     }
 
     func startScanning() {
@@ -86,6 +98,9 @@ final class BoardScannerViewModel: ObservableObject {
                     self?.unlockMessage = requirement == .none ? nil : requirement.message
                     self?.unlockInstructions = requirement.instructions
                 }
+                telemetrySession.onBoardEvent = { [weak self] event in
+                    self?.handle(event)
+                }
 
                 self.telemetrySession = telemetrySession
                 session = connectedSession
@@ -109,6 +124,9 @@ final class BoardScannerViewModel: ObservableObject {
             simulatorDemoTask = nil
 
             do {
+                if isRecordingRide {
+                    _ = try await rideRecorder?.stop()
+                }
                 try await telemetrySession?.disconnect()
             } catch {
                 errorMessage = error.localizedDescription
@@ -119,7 +137,76 @@ final class BoardScannerViewModel: ObservableObject {
             connectedBoardState = nil
             unlockMessage = nil
             unlockInstructions = []
+            resetRecordingState()
             statusText = "Disconnected"
+        }
+    }
+
+    func startRideRecording() {
+        guard let rideRecorder else {
+            errorMessage = "Ride recorder could not access the documents directory."
+            return
+        }
+
+        Task {
+            do {
+                let boardName = connectedBoardState?.name ?? "Onewheel"
+                let recording = try await rideRecorder.start(boardName: boardName)
+                isRecordingRide = true
+                recordingEventCount = recording.eventCount
+                recordingFileName = recording.dataFileURL.lastPathComponent
+                refreshSavedRideFiles()
+
+                for event in preRecordingEvents {
+                    if let updatedRecording = try await rideRecorder.record(event) {
+                        recordingEventCount = updatedRecording.eventCount
+                    }
+                }
+                preRecordingEvents.removeAll()
+
+                statusText = "Recording ride"
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func stopRideRecording() {
+        guard let rideRecorder else {
+            resetRecordingState()
+            return
+        }
+
+        Task {
+            do {
+                let recording = try await rideRecorder.stop()
+                recordingEventCount = recording?.eventCount ?? recordingEventCount
+                isRecordingRide = false
+                refreshSavedRideFiles()
+                statusText = "Ride recording saved"
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func refreshSavedRideFiles() {
+        guard let rideRecorder else {
+            savedRideFiles = []
+            return
+        }
+
+        Task {
+            do {
+                let files = try await rideRecorder.savedRecordings()
+                await MainActor.run {
+                    savedRideFiles = files
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = error.localizedDescription
+                }
+            }
         }
     }
 
@@ -146,6 +233,7 @@ final class BoardScannerViewModel: ObservableObject {
         connectedBoardState = demoState
         unlockMessage = nil
         unlockInstructions = []
+        resetRecordingState()
         statusText = "Simulator demo"
 
         simulatorDemoTask = Task { [weak self] in
@@ -178,6 +266,43 @@ final class BoardScannerViewModel: ObservableObject {
         } else {
             boards.append(board)
         }
+    }
+
+    private func handle(_ event: BoardLogEvent) {
+        guard isRecordingRide else {
+            preRecordingEvents.append(event)
+            if preRecordingEvents.count > 1000 {
+                preRecordingEvents.removeFirst(preRecordingEvents.count - 1000)
+            }
+            return
+        }
+
+        guard let rideRecorder else {
+            return
+        }
+
+        Task {
+            do {
+                if let recording = try await rideRecorder.record(event) {
+                    await MainActor.run {
+                        recordingEventCount = recording.eventCount
+                        recordingFileName = recording.dataFileURL.lastPathComponent
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = error.localizedDescription
+                    isRecordingRide = false
+                }
+            }
+        }
+    }
+
+    private func resetRecordingState() {
+        isRecordingRide = false
+        recordingEventCount = 0
+        recordingFileName = nil
+        preRecordingEvents.removeAll()
     }
 }
 

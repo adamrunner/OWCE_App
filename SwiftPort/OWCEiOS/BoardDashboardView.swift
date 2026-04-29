@@ -5,6 +5,13 @@ struct BoardDashboardView: View {
     let state: BoardState
     let unlockMessage: String?
     let unlockInstructions: [String]
+    let isRecordingRide: Bool
+    let recordingEventCount: Int
+    let recordingFileName: String?
+    let savedRideFiles: [RideRecordingFile]
+    let startRecording: () -> Void
+    let stopRecording: () -> Void
+    let refreshRideFiles: () -> Void
     let disconnect: () -> Void
 
     var body: some View {
@@ -19,6 +26,18 @@ struct BoardDashboardView: View {
 
                 DashboardPanel {
                     PrimaryTelemetry(state: state)
+                }
+
+                DashboardPanel(title: "Recording") {
+                    RecordingTelemetry(
+                        isRecording: isRecordingRide,
+                        eventCount: recordingEventCount,
+                        fileName: recordingFileName,
+                        savedRideFiles: savedRideFiles,
+                        startRecording: startRecording,
+                        stopRecording: stopRecording,
+                        refreshRideFiles: refreshRideFiles
+                    )
                 }
 
                 DashboardPanel(title: "Battery") {
@@ -46,6 +65,116 @@ struct BoardDashboardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
+    }
+}
+
+private struct RecordingTelemetry: View {
+    let isRecording: Bool
+    let eventCount: Int
+    let fileName: String?
+    let savedRideFiles: [RideRecordingFile]
+    let startRecording: () -> Void
+    let stopRecording: () -> Void
+    let refreshRideFiles: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label(isRecording ? "Recording" : "Not Recording", systemImage: isRecording ? "record.circle.fill" : "record.circle")
+                    .foregroundStyle(isRecording ? .red : .secondary)
+                    .font(.headline)
+
+                Spacer()
+
+                Button(isRecording ? "Stop" : "Record") {
+                    if isRecording {
+                        stopRecording()
+                    } else {
+                        startRecording()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(isRecording ? .red : .blue)
+            }
+
+            DetailRow(title: "Events", value: "\(eventCount)", systemImage: "waveform.path.ecg")
+            DetailRow(title: "File", value: fileName ?? "-", systemImage: "doc")
+
+            Divider()
+
+            HStack {
+                Text("Saved Ride Files")
+                    .font(.subheadline.weight(.semibold))
+
+                Spacer()
+
+                Button {
+                    refreshRideFiles()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Refresh saved ride files")
+            }
+
+            if savedRideFiles.isEmpty {
+                Text("No saved ride files")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(savedRideFiles) { file in
+                        SavedRideFileRow(file: file)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct SavedRideFileRow: View {
+    let file: RideRecordingFile
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: file.byteCount == 0 ? "exclamationmark.triangle" : "doc.fill")
+                .foregroundStyle(file.byteCount == 0 ? .orange : .secondary)
+                .frame(width: 24)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(file.fileName)
+                    .font(.caption.monospaced())
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                Text("\(formatBytes(file.byteCount))\(modifiedText)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            ShareLink(item: file.fileURL) {
+                Image(systemName: "square.and.arrow.up")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Share \(file.fileName)")
+        }
+        .padding(.vertical, 8)
+    }
+
+    private var modifiedText: String {
+        guard let modifiedDate = file.modifiedDate else {
+            return ""
+        }
+
+        return " - \(modifiedDate.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    private func formatBytes(_ byteCount: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
     }
 }
 
@@ -399,6 +528,13 @@ private enum Format {
             state: state,
             unlockMessage: nil,
             unlockInstructions: [],
+            isRecordingRide: false,
+            recordingEventCount: 0,
+            recordingFileName: nil,
+            savedRideFiles: [],
+            startRecording: {},
+            stopRecording: {},
+            refreshRideFiles: {},
             disconnect: {}
         )
         .navigationTitle("OWCE")

@@ -37,7 +37,8 @@ This repository now contains:
 - `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, battery cells, and the first telemetry reducer.
 - `OWCEBluetooth`, a Swift package target with CoreBluetooth scanning and a board session for connect, service discovery, characteristic read/write, notification subscription, and RSSI updates.
 - `BoardTelemetrySession`, a first bootstrap path that reads hardware/firmware revisions, detects lock/handshake requirements, subscribes to live telemetry, reads initial values, and publishes reducer-backed `BoardState` updates.
-- `OWCEiOS`, a minimal SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, and show a compact live dashboard.
+- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a live dashboard, and manually start/stop ride recording.
+- `RideRecorder`, a first pass at writing existing-compatible length-delimited `OWBoardEvent` protobuf `.bin` logs into the app documents `past_rides` directory.
 
 Both the Swift package tests and the iOS simulator target build locally with Xcode 16.2.
 
@@ -45,5 +46,6 @@ Both the Swift package tests and the iOS simulator target build locally with Xco
 
 1. Add a testable transport protocol for `BoardTelemetrySession` so bootstrap ordering and lock detection can be unit tested without CoreBluetooth.
 2. Implement the legacy Gemini handshake and the jumpstart flow currently detected by `BoardUnlockRequirement`.
-3. Replace the compact dashboard with the first full SwiftUI connected-board screen.
-4. Add protobuf ride event logging compatible with the existing Xamarin `.bin` files.
+3. Validate generated ride `.bin` logs against the legacy parser/import path.
+4. Add ride metadata persistence and a ride history screen.
+5. Add unit/metric settings and recording preferences.

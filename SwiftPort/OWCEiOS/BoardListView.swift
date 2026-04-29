@@ -12,6 +12,13 @@ struct BoardListView: View {
                         state: connectedBoardState,
                         unlockMessage: viewModel.unlockMessage,
                         unlockInstructions: viewModel.unlockInstructions,
+                        isRecordingRide: viewModel.isRecordingRide,
+                        recordingEventCount: viewModel.recordingEventCount,
+                        recordingFileName: viewModel.recordingFileName,
+                        savedRideFiles: viewModel.savedRideFiles,
+                        startRecording: viewModel.startRideRecording,
+                        stopRecording: viewModel.stopRideRecording,
+                        refreshRideFiles: viewModel.refreshSavedRideFiles,
                         disconnect: viewModel.disconnect
                     )
                 } else {

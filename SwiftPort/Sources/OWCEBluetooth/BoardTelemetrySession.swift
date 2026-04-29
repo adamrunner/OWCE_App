@@ -51,6 +51,7 @@ public final class BoardTelemetrySession {
 
     public var onStateChanged: ((BoardState) -> Void)?
     public var onUnlockRequirementChanged: ((BoardUnlockRequirement) -> Void)?
+    public var onBoardEvent: ((BoardLogEvent) -> Void)?
 
     private let session: CoreBluetoothBoardSession
 
@@ -141,6 +142,7 @@ public final class BoardTelemetrySession {
     }
 
     private func ingest(uuid: String, data: Data) {
+        onBoardEvent?(BoardLogEvent(uuid: uuid, data: data))
         BoardTelemetryReducer.apply(characteristic: uuid, data: data, to: &state)
         publishState()
     }
