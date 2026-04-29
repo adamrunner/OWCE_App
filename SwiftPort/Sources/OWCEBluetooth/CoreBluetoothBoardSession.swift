@@ -43,6 +43,30 @@ public final class CoreBluetoothBoardSession: NSObject {
         peripheral.state == .connected
     }
 
+    public func resumeRestoredConnection() async throws -> CoreBluetoothBoardSession {
+        switch peripheral.state {
+        case .connected:
+            if !characteristics.isEmpty {
+                return self
+            }
+
+            return try await withCheckedThrowingContinuation { continuation in
+                connectionContinuation = continuation
+                handleConnected()
+            }
+        case .connecting:
+            return try await withCheckedThrowingContinuation { continuation in
+                connectionContinuation = continuation
+            }
+        case .disconnected:
+            return try await connect()
+        case .disconnecting:
+            throw BoardSessionError.disconnected
+        @unknown default:
+            throw BoardSessionError.peripheralUnavailable
+        }
+    }
+
     public func connect() async throws -> CoreBluetoothBoardSession {
         guard let centralManager else {
             throw BoardSessionError.centralManagerUnavailable

@@ -32,14 +32,14 @@ The first implementation target is an iOS app with a reusable Swift core package
 
 ## Current State
 
-Last updated after commit `0658441 Add ride log recording and decoder`.
+Last updated after background BLE restoration work.
 
 The Swift port currently includes:
 
-- `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, board type detection, battery cell parsing, telemetry reduction, ride log encoding/decoding, ride log summaries, and ride recording.
-- `OWCEBluetooth`, a Swift package target with CoreBluetooth scanning, connection, service discovery, characteristic read/write, notification subscription, byte-order normalization, RSSI updates, and reducer-backed telemetry publishing.
+- `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, board type detection, battery cell parsing, telemetry reduction, ride log encoding/decoding, ride log summaries, and ride recording with active-recording resume metadata.
+- `OWCEBluetooth`, a Swift package target with CoreBluetooth scanning, connection, service discovery, characteristic read/write, notification subscription, byte-order normalization, RSSI updates, CoreBluetooth state restoration, and reducer-backed telemetry publishing.
 - `BoardTelemetrySession`, a bootstrap path that reads hardware/firmware revisions, detects lock/handshake requirements, subscribes to live telemetry, reads initial values, emits raw board events for recording, and publishes `BoardState` updates.
-- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a full-screen live dashboard, expose jumpstart instructions, manually start/stop ride recording, list saved ride files, share `.bin` logs, and persist basic dashboard settings.
+- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a full-screen live dashboard, expose jumpstart instructions, manually start/stop ride recording, list saved ride files, share `.bin` logs, persist basic dashboard settings, and declare the `bluetooth-central` background mode.
 - `owce-ride-log`, a SwiftPM command-line tool that reads recorded `.bin` files and reports event count, duration, board info, distance, lifetime mileage, Ah used, Ah regenerated, and net Ah.
 
 Validated on real hardware:
@@ -55,19 +55,20 @@ Validated on real hardware:
 
 Build/test status:
 
-- `swift test` passes with 10 tests.
+- `swift test` passes with 13 tests.
 - The iOS simulator target builds.
 - The physical iPhone target builds.
 
 ## Next Engineering Work
 
 1. Add a testable transport protocol for `BoardTelemetrySession` so bootstrap ordering and lock detection can be unit tested without CoreBluetooth.
-2. Add ride metadata persistence and a proper ride history screen.
-3. Add location tracking for ride recordings, including route capture, distance cross-checking, and privacy/permission handling.
-4. Implement the legacy Gemini handshake and the jumpstart flow currently detected by `BoardUnlockRequirement`.
-5. Add unit/metric settings and recording preferences.
-6. Validate generated ride `.bin` logs against the legacy parser/import path.
-7. Add a testable export/import path for recorded rides.
+2. Validate background BLE recording on a real ride with phone locked and another foreground app.
+3. Add ride metadata persistence and a proper ride history screen.
+4. Add location tracking for ride recordings, including route capture, distance cross-checking, and privacy/permission handling.
+5. Implement or defer the legacy Gemini handshake path for pre-4142 XR firmware; current hardware testing does not need it.
+6. Add unit/metric settings and recording preferences.
+7. Validate generated ride `.bin` logs against the legacy parser/import path.
+8. Add a testable export/import path for recorded rides.
 
 ## Feature Backlog
 
@@ -89,7 +90,13 @@ The voltage-derived battery mode is important for modified boards. On the valida
 
 ### Ride Recording
 
+- [Done] Persist active recording metadata while a recording is in progress so the app can resume recording state after CoreBluetooth restoration.
 - Persist ride metadata next to the raw `.bin` log: board identifier, board type, start/end timestamps, duration, start/end odometer, distance, Ah used, Ah regenerated, net Ah, firmware/hardware, and app version.
+- Validate background BLE behavior:
+  - Connected board remains subscribed while the app is backgrounded.
+  - Ride recording continues while the phone is locked.
+  - Restored app state reconnects the recorder to restored CoreBluetooth peripherals.
+  - User force-quit remains an expected iOS limitation.
 - Add GPS/location capture for recorded rides:
   - Request location permission only when the user enables ride location tracking or starts a recording that needs it.
   - Store timestamped route points separately from the raw board event stream.

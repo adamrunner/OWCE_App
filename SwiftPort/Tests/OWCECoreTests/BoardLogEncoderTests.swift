@@ -57,3 +57,27 @@ import Testing
 
     try? FileManager.default.removeItem(at: directory)
 }
+
+@Test func rideRecorderRestoresActiveRecordingMetadata() async throws {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let recorder = try RideRecorder(logsDirectoryURL: directory, flushThreshold: 1)
+
+    let started = try await recorder.start(boardName: "ow-test")
+    _ = try await recorder.record(BoardLogEvent(uuid: "abc", timestamp: 150, data: Data([0x01, 0x02])))
+
+    let restoredRecorder = try RideRecorder(logsDirectoryURL: directory, flushThreshold: 1)
+    let restored = await restoredRecorder.currentRecording()
+
+    #expect(restored?.id == started.id)
+    #expect(restored?.eventCount == 1)
+    #expect(restored?.dataFileURL == started.dataFileURL)
+
+    _ = try await restoredRecorder.stop()
+    let stoppedRecorder = try RideRecorder(logsDirectoryURL: directory, flushThreshold: 1)
+    let stopped = await stoppedRecorder.currentRecording()
+
+    #expect(stopped == nil)
+
+    try? FileManager.default.removeItem(at: directory)
+}

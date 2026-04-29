@@ -1,6 +1,6 @@
 import Foundation
 
-public struct RideRecordingInfo: Equatable, Sendable {
+public struct RideRecordingInfo: Codable, Equatable, Sendable {
     public var id: UUID
     public var boardName: String
     public var dataFileURL: URL
@@ -20,6 +20,7 @@ public struct RideRecordingFile: Identifiable, Equatable, Sendable {
 
 public actor RideRecorder {
     private let logsDirectoryURL: URL
+    private let activeRecordingMetadataURL: URL
     private let flushThreshold: Int
     private var activeRecording: RideRecordingInfo?
     private var bufferedEvents: [BoardLogEvent] = []
@@ -38,7 +39,9 @@ public actor RideRecorder {
         }
 
         self.flushThreshold = flushThreshold
+        self.activeRecordingMetadataURL = self.logsDirectoryURL.appendingPathComponent(".active_recording.json")
         try FileManager.default.createDirectory(at: self.logsDirectoryURL, withIntermediateDirectories: true)
+        activeRecording = try? Self.loadActiveRecording(from: activeRecordingMetadataURL)
     }
 
     public var isRecording: Bool {
@@ -64,6 +67,7 @@ public actor RideRecorder {
         )
         activeRecording = recording
         bufferedEvents.removeAll()
+        try persistActiveRecording(recording)
         return recording
     }
 
@@ -78,6 +82,7 @@ public actor RideRecorder {
 
         if bufferedEvents.count >= flushThreshold {
             try flush()
+            try persistActiveRecording(activeRecording)
         }
 
         return activeRecording
@@ -91,6 +96,7 @@ public actor RideRecorder {
         try flush()
         activeRecording.endDate = Date()
         self.activeRecording = nil
+        try clearActiveRecordingMetadata()
         return activeRecording
     }
 
@@ -151,5 +157,32 @@ public actor RideRecorder {
         }
         try fileHandle.seekToEnd()
         try fileHandle.write(contentsOf: output)
+    }
+
+    private func persistActiveRecording(_ recording: RideRecordingInfo) throws {
+        let data = try JSONEncoder().encode(recording)
+        try data.write(to: activeRecordingMetadataURL, options: [.atomic])
+    }
+
+    private func clearActiveRecordingMetadata() throws {
+        guard FileManager.default.fileExists(atPath: activeRecordingMetadataURL.path) else {
+            return
+        }
+
+        try FileManager.default.removeItem(at: activeRecordingMetadataURL)
+    }
+
+    private static func loadActiveRecording(from url: URL) throws -> RideRecordingInfo? {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return nil
+        }
+
+        let data = try Data(contentsOf: url)
+        let recording = try JSONDecoder().decode(RideRecordingInfo.self, from: data)
+        guard FileManager.default.fileExists(atPath: recording.dataFileURL.path) else {
+            return nil
+        }
+
+        return recording
     }
 }

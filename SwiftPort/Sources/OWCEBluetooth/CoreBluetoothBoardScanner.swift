@@ -28,8 +28,11 @@ public struct BluetoothBoard: Identifiable {
 extension BluetoothBoard: @unchecked Sendable {}
 
 public final class CoreBluetoothBoardScanner: NSObject {
+    public static let restorationIdentifier = "app.owce.bluetooth.central"
+
     public var onAvailabilityChanged: ((BluetoothAvailability) -> Void)?
     public var onBoardDiscovered: ((BluetoothBoard) -> Void)?
+    public var onBoardRestored: ((CoreBluetoothBoardSession) -> Void)?
     public var onBoardDisconnected: ((CoreBluetoothBoardSession, Error?) -> Void)?
     public var onError: ((String) -> Void)?
 
@@ -38,16 +41,25 @@ public final class CoreBluetoothBoardScanner: NSObject {
     private var centralManager: CBCentralManager?
     private let queue = DispatchQueue(label: "app.owce.bluetooth.scanner")
     private var sessions: [UUID: CoreBluetoothBoardSession] = [:]
+    private var wantsScanning = false
 
     public override init() {
         super.init()
     }
 
-    public func startScanning() {
+    public func prepareForBackgroundRestoration() {
         if centralManager == nil {
-            centralManager = CBCentralManager(delegate: self, queue: queue)
-            return
+            centralManager = CBCentralManager(
+                delegate: self,
+                queue: queue,
+                options: [CBCentralManagerOptionRestoreIdentifierKey: Self.restorationIdentifier]
+            )
         }
+    }
+
+    public func startScanning() {
+        wantsScanning = true
+        prepareForBackgroundRestoration()
 
         guard let centralManager else {
             return
@@ -72,6 +84,7 @@ public final class CoreBluetoothBoardScanner: NSObject {
     }
 
     public func stopScanning() {
+        wantsScanning = false
         centralManager?.stopScan()
         isScanning = false
     }
@@ -119,20 +132,39 @@ extension CoreBluetoothBoardScanner: CBCentralManagerDelegate {
 
         switch central.state {
         case .poweredOn:
-            scanIfPossible(using: central)
+            if wantsScanning {
+                scanIfPossible(using: central)
+            }
         case .poweredOff:
-            stopScanning()
-            emitError("Unable to scan for boards, Bluetooth is currently disabled.")
+            handleUnavailableState(errorMessage: "Unable to scan for boards, Bluetooth is currently disabled.")
         case .unauthorized:
-            stopScanning()
-            emitError("Unable to scan for boards without Bluetooth permission.")
+            handleUnavailableState(errorMessage: "Unable to scan for boards without Bluetooth permission.")
         case .unsupported:
-            stopScanning()
-            emitError("Bluetooth scanning is not supported on this device.")
+            handleUnavailableState(errorMessage: "Bluetooth scanning is not supported on this device.")
         case .resetting, .unknown:
-            stopScanning()
+            isScanning = false
         @unknown default:
-            stopScanning()
+            isScanning = false
+        }
+    }
+
+    public func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        guard let peripherals = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] else {
+            return
+        }
+
+        for peripheral in peripherals {
+            let session = CoreBluetoothBoardSession(
+                discovery: BoardDiscovery(
+                    id: peripheral.identifier.uuidString,
+                    name: peripheral.name ?? "Onewheel",
+                    isAvailable: peripheral.state == .connected
+                ),
+                peripheral: peripheral,
+                centralManager: central
+            )
+            sessions[peripheral.identifier] = session
+            emitBoardRestored(session)
         }
     }
 
@@ -187,6 +219,12 @@ extension CoreBluetoothBoardScanner: CBCentralManagerDelegate {
         }
     }
 
+    private func emitBoardRestored(_ session: CoreBluetoothBoardSession) {
+        Task { @MainActor in
+            onBoardRestored?(session)
+        }
+    }
+
     private func emitBoardDisconnected(_ session: CoreBluetoothBoardSession, error: Error?) {
         Task { @MainActor in
             onBoardDisconnected?(session, error)
@@ -196,6 +234,17 @@ extension CoreBluetoothBoardScanner: CBCentralManagerDelegate {
     private func emitError(_ message: String) {
         Task { @MainActor in
             onError?(message)
+        }
+    }
+
+    private func handleUnavailableState(errorMessage: String) {
+        let shouldReportError = wantsScanning
+        wantsScanning = false
+        isScanning = false
+        centralManager?.stopScan()
+
+        if shouldReportError {
+            emitError(errorMessage)
         }
     }
 }

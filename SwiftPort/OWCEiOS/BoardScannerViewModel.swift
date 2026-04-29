@@ -46,6 +46,12 @@ final class BoardScannerViewModel: ObservableObject {
             }
         }
 
+        scanner.onBoardRestored = { [weak self] restoredSession in
+            Task { @MainActor in
+                self?.restore(restoredSession)
+            }
+        }
+
         scanner.onBoardDisconnected = { [weak self] _, error in
             Task { @MainActor in
                 self?.session = nil
@@ -67,6 +73,8 @@ final class BoardScannerViewModel: ObservableObject {
             }
         }
 
+        scanner.prepareForBackgroundRestoration()
+        resumeActiveRecordingState()
         refreshSavedRideFiles()
     }
 
@@ -90,30 +98,23 @@ final class BoardScannerViewModel: ObservableObject {
         Task {
             do {
                 let connectedSession = try await scanner.connect(to: board)
-                let telemetrySession = BoardTelemetrySession(session: connectedSession)
-                telemetrySession.onStateChanged = { [weak self] state in
-                    self?.connectedBoardState = state
-                }
-                telemetrySession.onUnlockRequirementChanged = { [weak self] requirement in
-                    self?.unlockMessage = requirement == .none ? nil : requirement.message
-                    self?.unlockInstructions = requirement.instructions
-                }
-                telemetrySession.onBoardEvent = { [weak self] event in
-                    self?.handle(event)
-                }
-
-                self.telemetrySession = telemetrySession
-                session = connectedSession
-                statusText = "Bootstrapping \(board.name)"
-
-                try await telemetrySession.start()
-                connectedBoardState = telemetrySession.state
-                unlockMessage = telemetrySession.unlockRequirement == .none ? nil : telemetrySession.unlockRequirement.message
-                unlockInstructions = telemetrySession.unlockRequirement.instructions
-                statusText = "Connected to \(board.name)"
+                try await startTelemetry(using: connectedSession, statusName: board.name, restored: false)
             } catch {
                 errorMessage = error.localizedDescription
                 statusText = "Connection failed"
+            }
+        }
+    }
+
+    private func restore(_ restoredSession: CoreBluetoothBoardSession) {
+        Task {
+            do {
+                statusText = "Restoring board connection"
+                let connectedSession = try await restoredSession.resumeRestoredConnection()
+                try await startTelemetry(using: connectedSession, statusName: connectedSession.discovery.name, restored: true)
+            } catch {
+                errorMessage = error.localizedDescription
+                statusText = "Restore failed"
             }
         }
     }
@@ -265,6 +266,53 @@ final class BoardScannerViewModel: ObservableObject {
             boards[index] = board
         } else {
             boards.append(board)
+        }
+    }
+
+    private func startTelemetry(
+        using connectedSession: CoreBluetoothBoardSession,
+        statusName: String,
+        restored: Bool
+    ) async throws {
+        let telemetrySession = BoardTelemetrySession(session: connectedSession)
+        telemetrySession.onStateChanged = { [weak self] state in
+            self?.connectedBoardState = state
+        }
+        telemetrySession.onUnlockRequirementChanged = { [weak self] requirement in
+            self?.unlockMessage = requirement == .none ? nil : requirement.message
+            self?.unlockInstructions = requirement.instructions
+        }
+        telemetrySession.onBoardEvent = { [weak self] event in
+            self?.handle(event)
+        }
+
+        self.telemetrySession = telemetrySession
+        session = connectedSession
+        statusText = restored ? "Restoring \(statusName)" : "Bootstrapping \(statusName)"
+
+        try await telemetrySession.start()
+        connectedBoardState = telemetrySession.state
+        unlockMessage = telemetrySession.unlockRequirement == .none ? nil : telemetrySession.unlockRequirement.message
+        unlockInstructions = telemetrySession.unlockRequirement.instructions
+        statusText = isRecordingRide ? "Recording ride" : "Connected to \(statusName)"
+    }
+
+    private func resumeActiveRecordingState() {
+        guard let rideRecorder else {
+            return
+        }
+
+        Task {
+            guard let recording = await rideRecorder.currentRecording() else {
+                return
+            }
+
+            await MainActor.run {
+                isRecordingRide = true
+                recordingEventCount = recording.eventCount
+                recordingFileName = recording.dataFileURL.lastPathComponent
+                statusText = "Recording paused"
+            }
         }
     }
 
