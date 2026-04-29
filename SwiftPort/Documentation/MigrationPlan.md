@@ -14,12 +14,12 @@ The first implementation target is an iOS app with a reusable Swift core package
 
 ## Port Order
 
-1. Port UUIDs, board models, ride modes, battery cell logic, and telemetry parsing.
-2. Add tests for characteristic decoding using representative byte payloads.
-3. Add protobuf ride event compatibility with the existing `.bin` ride log format.
-4. Build CoreBluetooth scan/connect/read/write/subscribe around the core model.
-5. Add a minimal SwiftUI board list and connected-board dashboard.
-6. Port ride recording and ride metadata persistence.
+1. [Done] Port UUIDs, board models, ride modes, battery cell logic, and telemetry parsing.
+2. [Done] Add tests for characteristic decoding using representative byte payloads.
+3. [Done] Add protobuf ride event compatibility with the existing `.bin` ride log format.
+4. [Done] Build CoreBluetooth scan/connect/read/write/subscribe around the core model.
+5. [Done] Add a minimal SwiftUI board list and connected-board dashboard.
+6. [In progress] Port ride recording and ride metadata persistence.
 7. Port the handshake/keepalive flows and firmware-specific alerts.
 8. Add WatchConnectivity once the iOS board session model is stable.
 
@@ -32,20 +32,75 @@ The first implementation target is an iOS app with a reusable Swift core package
 
 ## Current State
 
-This repository now contains:
+Last updated after commit `0658441 Add ride log recording and decoder`.
 
-- `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, battery cells, and the first telemetry reducer.
-- `OWCEBluetooth`, a Swift package target with CoreBluetooth scanning and a board session for connect, service discovery, characteristic read/write, notification subscription, and RSSI updates.
-- `BoardTelemetrySession`, a first bootstrap path that reads hardware/firmware revisions, detects lock/handshake requirements, subscribes to live telemetry, reads initial values, and publishes reducer-backed `BoardState` updates.
-- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a live dashboard, and manually start/stop ride recording.
-- `RideRecorder`, a first pass at writing existing-compatible length-delimited `OWBoardEvent` protobuf `.bin` logs into the app documents `past_rides` directory.
+The Swift port currently includes:
 
-Both the Swift package tests and the iOS simulator target build locally with Xcode 16.2.
+- `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, board type detection, battery cell parsing, telemetry reduction, ride log encoding/decoding, ride log summaries, and ride recording.
+- `OWCEBluetooth`, a Swift package target with CoreBluetooth scanning, connection, service discovery, characteristic read/write, notification subscription, byte-order normalization, RSSI updates, and reducer-backed telemetry publishing.
+- `BoardTelemetrySession`, a bootstrap path that reads hardware/firmware revisions, detects lock/handshake requirements, subscribes to live telemetry, reads initial values, emits raw board events for recording, and publishes `BoardState` updates.
+- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a full-screen live dashboard, expose jumpstart instructions, manually start/stop ride recording, list saved ride files, and share `.bin` logs.
+- `owce-ride-log`, a SwiftPM command-line tool that reads recorded `.bin` files and reports event count, duration, board info, distance, lifetime mileage, Ah used, Ah regenerated, and net Ah.
+
+Validated on real hardware:
+
+- Device: Onewheel Pint.
+- Hardware revision: `5314`.
+- Firmware revision: `5050`.
+- Scan/connect works on a physical iPhone.
+- Jumpstart detection works; telemetry becomes available after opening the official app first.
+- Live dashboard displays voltage, current, battery percent, ride mode, serial fields, hardware/firmware revisions, RSSI, lifetime mileage, and battery cell availability state.
+- Manual ride recording produced a valid `.bin` file with `11,224` decoded board events.
+- The recorded test ride summarized as `0.78 mi`, `0.263 Ah` used, `0.015 Ah` regenerated, and `0.248 Ah` net.
+
+Build/test status:
+
+- `swift test` passes with 10 tests.
+- The iOS simulator target builds.
+- The physical iPhone target builds.
 
 ## Next Engineering Work
 
 1. Add a testable transport protocol for `BoardTelemetrySession` so bootstrap ordering and lock detection can be unit tested without CoreBluetooth.
-2. Implement the legacy Gemini handshake and the jumpstart flow currently detected by `BoardUnlockRequirement`.
-3. Validate generated ride `.bin` logs against the legacy parser/import path.
-4. Add ride metadata persistence and a ride history screen.
-5. Add unit/metric settings and recording preferences.
+2. Add a settings model and settings screen.
+3. Add battery percentage display preferences, including calculated percentage from pack voltage for boards with modified/upgraded batteries where BMS percentage is misleading.
+4. Add ride metadata persistence and a proper ride history screen.
+5. Add location tracking for ride recordings, including route capture, distance cross-checking, and privacy/permission handling.
+6. Implement the legacy Gemini handshake and the jumpstart flow currently detected by `BoardUnlockRequirement`.
+7. Add unit/metric settings and recording preferences.
+8. Validate generated ride `.bin` logs against the legacy parser/import path.
+9. Add a testable export/import path for recorded rides.
+
+## Feature Backlog
+
+### Settings
+
+- Unit preferences: imperial/metric distance, speed, and temperature.
+- Recording preferences: manual recording, possible auto-record on connection or movement, flush interval, and whether to include location data.
+- Battery display mode:
+  - BMS reported percentage.
+  - Voltage-derived percentage.
+  - Both values side by side for diagnostics.
+- Voltage-derived battery calibration:
+  - Per-board battery profile.
+  - Configurable full/empty voltage range.
+  - Presets for stock boards and common battery upgrades.
+  - Clear labeling when displayed percentage is calculated instead of reported by the board.
+
+The voltage-derived battery mode is important for modified boards. On the validated Pint, the upgraded battery can be around 50% actual charge while the BMS reports roughly 7%, so the dashboard should not assume the board-reported percentage is always the best user-facing value.
+
+### Ride Recording
+
+- Persist ride metadata next to the raw `.bin` log: board identifier, board type, start/end timestamps, duration, start/end odometer, distance, Ah used, Ah regenerated, net Ah, firmware/hardware, and app version.
+- Add GPS/location capture for recorded rides:
+  - Request location permission only when the user enables ride location tracking or starts a recording that needs it.
+  - Store timestamped route points separately from the raw board event stream.
+  - Summarize GPS distance, max/average speed, route bounds, and start/end coordinates.
+  - Keep raw board telemetry and location data separable so rides can be shared with or without location.
+- Add a ride detail screen that can read a saved `.bin`, summarize it in-app, and share/export the raw log plus metadata.
+
+### Board Support
+
+- Continue validating against Pint first, then test XR, Pint X, GT, Plus, and V1 behavior.
+- Handle firmware differences around battery cell visibility; newer firmwares may not expose cell-level details.
+- Keep lock/jumpstart/handshake state visible but non-blocking when basic telemetry is available.
