@@ -32,6 +32,14 @@ struct SettingsView: View {
                 } footer: {
                     Text("Voltage calculated charge uses this range and is shown as an estimate. Adjust these values for upgraded battery packs.")
                 }
+
+                Section {
+                    Toggle("Record Route", isOn: $settings.recordsRideLocation)
+                } header: {
+                    Text("Ride Recording")
+                } footer: {
+                    Text("When enabled, ride recordings include a separate GPS route sidecar file. Location permission is requested when recording starts.")
+                }
             }
             .navigationTitle("Settings")
             .toolbar {

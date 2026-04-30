@@ -16,11 +16,14 @@ struct BoardListView: View {
                         unlockInstructions: viewModel.unlockInstructions,
                         isRecordingRide: viewModel.isRecordingRide,
                         recordingEventCount: viewModel.recordingEventCount,
+                        recordingLocationPointCount: viewModel.recordingLocationPointCount,
                         recordingFileName: viewModel.recordingFileName,
                         savedRideFiles: viewModel.savedRideFiles,
                         batteryPercentageMode: settings.batteryPercentageMode,
                         batteryVoltageProfile: settings.batteryVoltageProfile,
-                        startRecording: viewModel.startRideRecording,
+                        startRecording: {
+                            viewModel.startRideRecording(recordsLocation: settings.recordsRideLocation)
+                        },
                         stopRecording: viewModel.stopRideRecording,
                         refreshRideFiles: viewModel.refreshSavedRideFiles,
                         disconnect: viewModel.disconnect

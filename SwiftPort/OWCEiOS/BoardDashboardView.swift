@@ -7,6 +7,7 @@ struct BoardDashboardView: View {
     let unlockInstructions: [String]
     let isRecordingRide: Bool
     let recordingEventCount: Int
+    let recordingLocationPointCount: Int
     let recordingFileName: String?
     let savedRideFiles: [RideRecordingFile]
     let batteryPercentageMode: BatteryPercentageMode
@@ -38,6 +39,7 @@ struct BoardDashboardView: View {
                     RecordingTelemetry(
                         isRecording: isRecordingRide,
                         eventCount: recordingEventCount,
+                        locationPointCount: recordingLocationPointCount,
                         fileName: recordingFileName,
                         savedRideFiles: savedRideFiles,
                         startRecording: startRecording,
@@ -81,6 +83,7 @@ struct BoardDashboardView: View {
 private struct RecordingTelemetry: View {
     let isRecording: Bool
     let eventCount: Int
+    let locationPointCount: Int
     let fileName: String?
     let savedRideFiles: [RideRecordingFile]
     let startRecording: () -> Void
@@ -108,6 +111,7 @@ private struct RecordingTelemetry: View {
             }
 
             DetailRow(title: "Events", value: "\(eventCount)", systemImage: "waveform.path.ecg")
+            DetailRow(title: "Route Points", value: "\(locationPointCount)", systemImage: "location")
             DetailRow(title: "File", value: fileName ?? "-", systemImage: "doc")
 
             Divider()
@@ -162,9 +166,22 @@ private struct SavedRideFileRow: View {
                 Text("\(formatBytes(file.byteCount))\(modifiedText)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                if let routeByteCount = file.routeByteCount {
+                    Text("Route \(formatBytes(routeByteCount))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Spacer(minLength: 8)
+
+            if let routeFileURL = file.routeFileURL {
+                ShareLink(item: routeFileURL) {
+                    Image(systemName: "map")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Share route for \(file.fileName)")
+            }
 
             ShareLink(item: file.fileURL) {
                 Image(systemName: "square.and.arrow.up")
@@ -619,6 +636,7 @@ private enum Format {
             unlockInstructions: [],
             isRecordingRide: false,
             recordingEventCount: 0,
+            recordingLocationPointCount: 0,
             recordingFileName: nil,
             savedRideFiles: [],
             batteryPercentageMode: .boardAndVoltage,

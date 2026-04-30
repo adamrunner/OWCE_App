@@ -12,3 +12,5 @@ mono_crash.*.json
 *.blob
 OWCE/OWCE/Resources/SampleRideData/*.bin
 *.xcappdata/
+SwiftPort/*.bin
+SwiftPort/*.route.jsonl

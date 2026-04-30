@@ -81,3 +81,31 @@ import Testing
 
     try? FileManager.default.removeItem(at: directory)
 }
+
+@Test func rideRecorderWritesRouteSidecarWhenEnabled() async throws {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let recorder = try RideRecorder(logsDirectoryURL: directory, flushThreshold: 1)
+
+    let recording = try await recorder.start(boardName: "ow-test", recordsLocation: true)
+    let point = RideLocationPoint(
+        timestamp: Date(timeIntervalSince1970: 100),
+        latitude: 37.123,
+        longitude: -122.456,
+        horizontalAccuracy: 4.5,
+        speedMetersPerSecond: 3.2
+    )
+    let updated = try await recorder.recordLocation(point)
+
+    #expect(recording.routeFileURL != nil)
+    #expect(updated?.locationPointCount == 1)
+
+    let routeURL = try #require(recording.routeFileURL)
+    let routeData = try Data(contentsOf: routeURL)
+    let routeText = String(decoding: routeData, as: UTF8.self)
+
+    #expect(routeText.contains("\"latitude\":37.123"))
+    #expect(routeText.hasSuffix("\n"))
+
+    try? FileManager.default.removeItem(at: directory)
+}

@@ -36,10 +36,10 @@ Last updated after background BLE restoration work.
 
 The Swift port currently includes:
 
-- `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, board type detection, battery cell parsing, telemetry reduction, ride log encoding/decoding, ride log summaries, and ride recording with active-recording resume metadata.
+- `OWCECore`, a Swift package target with board protocol constants, board state, ride modes, board type detection, battery cell parsing, telemetry reduction, ride log encoding/decoding, ride log summaries, and ride recording with active-recording resume metadata plus optional route sidecar data.
 - `OWCEBluetooth`, a Swift package target with CoreBluetooth scanning, connection, service discovery, characteristic read/write, notification subscription, byte-order normalization, RSSI updates, CoreBluetooth state restoration, and reducer-backed telemetry publishing.
 - `BoardTelemetrySession`, a bootstrap path that reads hardware/firmware revisions, detects lock/handshake requirements, subscribes to live telemetry, reads initial values, emits raw board events for recording, and publishes `BoardState` updates.
-- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a full-screen live dashboard, expose jumpstart instructions, manually start/stop ride recording, list saved ride files, share `.bin` logs, persist basic dashboard settings, and declare the `bluetooth-central` background mode.
+- `OWCEiOS`, a SwiftUI iOS app target in `OWCESwiftPort.xcodeproj` that can scan for boards, connect through the session layer, show a full-screen live dashboard, expose jumpstart instructions, manually start/stop ride recording, optionally record GPS routes, list saved ride files, share `.bin` logs and route sidecars, persist basic dashboard settings, and declare the `bluetooth-central` and `location` background modes.
 - `owce-ride-log`, a SwiftPM command-line tool that reads recorded `.bin` files and reports event count, duration, board info, distance, lifetime mileage, Ah used, Ah regenerated, and net Ah.
 
 Validated on real hardware:
@@ -55,7 +55,7 @@ Validated on real hardware:
 
 Build/test status:
 
-- `swift test` passes with 13 tests.
+- `swift test` passes with 14 tests.
 - The iOS simulator target builds.
 - The physical iPhone target builds.
 
@@ -64,7 +64,7 @@ Build/test status:
 1. Add a testable transport protocol for `BoardTelemetrySession` so bootstrap ordering and lock detection can be unit tested without CoreBluetooth.
 2. Validate background BLE recording on a real ride with phone locked and another foreground app.
 3. Add ride metadata persistence and a proper ride history screen.
-4. Add location tracking for ride recordings, including route capture, distance cross-checking, and privacy/permission handling.
+4. Validate GPS route recording on a real ride and add route summary metrics.
 5. Implement or defer the legacy Gemini handshake path for pre-4142 XR firmware; current hardware testing does not need it.
 6. Add unit/metric settings and recording preferences.
 7. Validate generated ride `.bin` logs against the legacy parser/import path.
@@ -98,10 +98,10 @@ The voltage-derived battery mode is important for modified boards. On the valida
   - Restored app state reconnects the recorder to restored CoreBluetooth peripherals.
   - User force-quit remains an expected iOS limitation.
 - Add GPS/location capture for recorded rides:
-  - Request location permission only when the user enables ride location tracking or starts a recording that needs it.
-  - Store timestamped route points separately from the raw board event stream.
+  - [Done] Request location permission only when the user enables ride location tracking or starts a recording that needs it.
+  - [Done] Store timestamped route points separately from the raw board event stream.
   - Summarize GPS distance, max/average speed, route bounds, and start/end coordinates.
-  - Keep raw board telemetry and location data separable so rides can be shared with or without location.
+  - [Done] Keep raw board telemetry and location data separable so rides can be shared with or without location.
 - Add a ride detail screen that can read a saved `.bin`, summarize it in-app, and share/export the raw log plus metadata.
 
 ### Board Support

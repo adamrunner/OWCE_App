@@ -12,12 +12,14 @@ final class BoardScannerViewModel: ObservableObject {
     @Published private(set) var unlockInstructions: [String] = []
     @Published private(set) var isRecordingRide = false
     @Published private(set) var recordingEventCount = 0
+    @Published private(set) var recordingLocationPointCount = 0
     @Published private(set) var recordingFileName: String?
     @Published private(set) var savedRideFiles: [RideRecordingFile] = []
     @Published var errorMessage: String?
 
     private let scanner = CoreBluetoothBoardScanner()
     private let rideRecorder: RideRecorder?
+    private let locationRecorder = RideLocationRecorder()
     private var session: CoreBluetoothBoardSession?
     private var telemetrySession: BoardTelemetrySession?
     private var simulatorDemoTask: Task<Void, Never>?
@@ -73,6 +75,13 @@ final class BoardScannerViewModel: ObservableObject {
             }
         }
 
+        locationRecorder.onLocation = { [weak self] point in
+            self?.handle(point)
+        }
+        locationRecorder.onError = { [weak self] message in
+            self?.errorMessage = message
+        }
+
         scanner.prepareForBackgroundRestoration()
         resumeActiveRecordingState()
         refreshSavedRideFiles()
@@ -126,6 +135,7 @@ final class BoardScannerViewModel: ObservableObject {
 
             do {
                 if isRecordingRide {
+                    locationRecorder.stop()
                     _ = try await rideRecorder?.stop()
                 }
                 try await telemetrySession?.disconnect()
@@ -143,7 +153,7 @@ final class BoardScannerViewModel: ObservableObject {
         }
     }
 
-    func startRideRecording() {
+    func startRideRecording(recordsLocation: Bool) {
         guard let rideRecorder else {
             errorMessage = "Ride recorder could not access the documents directory."
             return
@@ -152,15 +162,21 @@ final class BoardScannerViewModel: ObservableObject {
         Task {
             do {
                 let boardName = connectedBoardState?.name ?? "Onewheel"
-                let recording = try await rideRecorder.start(boardName: boardName)
+                let recording = try await rideRecorder.start(boardName: boardName, recordsLocation: recordsLocation)
                 isRecordingRide = true
                 recordingEventCount = recording.eventCount
+                recordingLocationPointCount = recording.locationPointCount ?? 0
                 recordingFileName = recording.dataFileURL.lastPathComponent
                 refreshSavedRideFiles()
+
+                if recording.routeFileURL != nil {
+                    locationRecorder.start()
+                }
 
                 for event in preRecordingEvents {
                     if let updatedRecording = try await rideRecorder.record(event) {
                         recordingEventCount = updatedRecording.eventCount
+                        recordingLocationPointCount = updatedRecording.locationPointCount ?? recordingLocationPointCount
                     }
                 }
                 preRecordingEvents.removeAll()
@@ -180,8 +196,10 @@ final class BoardScannerViewModel: ObservableObject {
 
         Task {
             do {
+                locationRecorder.stop()
                 let recording = try await rideRecorder.stop()
                 recordingEventCount = recording?.eventCount ?? recordingEventCount
+                recordingLocationPointCount = recording?.locationPointCount ?? recordingLocationPointCount
                 isRecordingRide = false
                 refreshSavedRideFiles()
                 statusText = "Ride recording saved"
@@ -310,7 +328,11 @@ final class BoardScannerViewModel: ObservableObject {
             await MainActor.run {
                 isRecordingRide = true
                 recordingEventCount = recording.eventCount
+                recordingLocationPointCount = recording.locationPointCount ?? 0
                 recordingFileName = recording.dataFileURL.lastPathComponent
+                if recording.routeFileURL != nil {
+                    locationRecorder.start()
+                }
                 statusText = "Recording paused"
             }
         }
@@ -346,9 +368,31 @@ final class BoardScannerViewModel: ObservableObject {
         }
     }
 
+    private func handle(_ point: RideLocationPoint) {
+        guard isRecordingRide, let rideRecorder else {
+            return
+        }
+
+        Task {
+            do {
+                if let recording = try await rideRecorder.recordLocation(point) {
+                    await MainActor.run {
+                        recordingLocationPointCount = recording.locationPointCount ?? recordingLocationPointCount
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
     private func resetRecordingState() {
+        locationRecorder.stop()
         isRecordingRide = false
         recordingEventCount = 0
+        recordingLocationPointCount = 0
         recordingFileName = nil
         preRecordingEvents.removeAll()
     }

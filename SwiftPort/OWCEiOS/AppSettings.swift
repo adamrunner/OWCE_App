@@ -21,6 +21,12 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    @Published var recordsRideLocation: Bool {
+        didSet {
+            defaults.set(recordsRideLocation, forKey: Keys.recordsRideLocation)
+        }
+    }
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -42,6 +48,8 @@ final class AppSettings: ObservableObject {
         } else {
             batteryFullVoltage = defaults.double(forKey: Keys.batteryFullVoltage)
         }
+
+        recordsRideLocation = defaults.bool(forKey: Keys.recordsRideLocation)
     }
 
     var batteryVoltageProfile: BatteryVoltageProfile {
@@ -61,4 +69,5 @@ private enum Keys {
     static let batteryPercentageMode = "batteryPercentageMode"
     static let batteryEmptyVoltage = "batteryEmptyVoltage"
     static let batteryFullVoltage = "batteryFullVoltage"
+    static let recordsRideLocation = "recordsRideLocation"
 }

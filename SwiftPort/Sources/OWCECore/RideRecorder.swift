@@ -4,9 +4,11 @@ public struct RideRecordingInfo: Codable, Equatable, Sendable {
     public var id: UUID
     public var boardName: String
     public var dataFileURL: URL
+    public var routeFileURL: URL?
     public var startDate: Date
     public var endDate: Date?
     public var eventCount: Int
+    public var locationPointCount: Int?
 }
 
 public struct RideRecordingFile: Identifiable, Equatable, Sendable {
@@ -16,6 +18,8 @@ public struct RideRecordingFile: Identifiable, Equatable, Sendable {
     public var fileURL: URL
     public var byteCount: Int64
     public var modifiedDate: Date?
+    public var routeFileURL: URL?
+    public var routeByteCount: Int64?
 }
 
 public actor RideRecorder {
@@ -48,22 +52,28 @@ public actor RideRecorder {
         activeRecording != nil
     }
 
-    public func start(boardName: String) throws -> RideRecordingInfo {
+    public func start(boardName: String, recordsLocation: Bool = false) throws -> RideRecordingInfo {
         if let activeRecording {
             return activeRecording
         }
 
         let id = UUID()
         let dataFileURL = logsDirectoryURL.appendingPathComponent("\(id.uuidString.uppercased()).bin")
+        let routeFileURL = recordsLocation ? logsDirectoryURL.appendingPathComponent("\(id.uuidString.uppercased()).route.jsonl") : nil
         FileManager.default.createFile(atPath: dataFileURL.path, contents: nil)
+        if let routeFileURL {
+            FileManager.default.createFile(atPath: routeFileURL.path, contents: nil)
+        }
 
         let recording = RideRecordingInfo(
             id: id,
             boardName: boardName,
             dataFileURL: dataFileURL,
+            routeFileURL: routeFileURL,
             startDate: Date(),
             endDate: nil,
-            eventCount: 0
+            eventCount: 0,
+            locationPointCount: routeFileURL == nil ? nil : 0
         )
         activeRecording = recording
         bufferedEvents.removeAll()
@@ -85,6 +95,29 @@ public actor RideRecorder {
             try persistActiveRecording(activeRecording)
         }
 
+        return activeRecording
+    }
+
+    public func recordLocation(_ point: RideLocationPoint) throws -> RideRecordingInfo? {
+        guard var activeRecording, let routeFileURL = activeRecording.routeFileURL else {
+            return nil
+        }
+
+        let encoded = try JSONEncoder.rideRouteEncoder.encode(point)
+        var line = Data()
+        line.append(encoded)
+        line.append(0x0A)
+
+        let fileHandle = try FileHandle(forWritingTo: routeFileURL)
+        defer {
+            try? fileHandle.close()
+        }
+        try fileHandle.seekToEnd()
+        try fileHandle.write(contentsOf: line)
+
+        activeRecording.locationPointCount = (activeRecording.locationPointCount ?? 0) + 1
+        self.activeRecording = activeRecording
+        try persistActiveRecording(activeRecording)
         return activeRecording
     }
 
@@ -119,11 +152,16 @@ public actor RideRecorder {
                     return nil
                 }
 
+                let routeFileURL = fileURL.deletingPathExtension().appendingPathExtension("route.jsonl")
+                let routeByteCount = try? routeFileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize
+
                 return RideRecordingFile(
                     fileName: fileURL.lastPathComponent,
                     fileURL: fileURL,
                     byteCount: Int64(values.fileSize ?? 0),
-                    modifiedDate: values.contentModificationDate
+                    modifiedDate: values.contentModificationDate,
+                    routeFileURL: FileManager.default.fileExists(atPath: routeFileURL.path) ? routeFileURL : nil,
+                    routeByteCount: routeByteCount.map(Int64.init)
                 )
             }
             .sorted { lhs, rhs in
@@ -184,5 +222,13 @@ public actor RideRecorder {
         }
 
         return recording
+    }
+}
+
+private extension JSONEncoder {
+    static var rideRouteEncoder: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
     }
 }

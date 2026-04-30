@@ -24,9 +24,14 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>OWCE uses Bluetooth to scan for and connect to your Onewheel.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>OWCE can record your ride route while a ride recording is active.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>OWCE can record your ride route while a ride recording is active.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
+		<string>location</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
