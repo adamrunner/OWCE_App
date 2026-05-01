@@ -61,14 +61,38 @@ Build/test status:
 
 ## Next Engineering Work
 
-1. Add a testable transport protocol for `BoardTelemetrySession` so bootstrap ordering and lock detection can be unit tested without CoreBluetooth.
-2. Validate background BLE recording on a real ride with phone locked and another foreground app.
-3. Add ride metadata persistence and a proper ride history screen.
-4. Validate GPS route recording on a real ride and add route summary metrics.
-5. Implement or defer the legacy Gemini handshake path for pre-4142 XR firmware; current hardware testing does not need it.
-6. Add unit/metric settings and recording preferences.
-7. Validate generated ride `.bin` logs against the legacy parser/import path.
-8. Add a testable export/import path for recorded rides.
+Tracked TODO list, ordered roughly by current priority:
+
+- [ ] Ride history/detail screen.
+  - Read saved `.bin` and `.route.jsonl` files in-app.
+  - Show ride summary, route stats, file metadata, and share actions.
+- [ ] Ride metadata sidecar.
+  - Persist a `.json` summary next to each ride.
+  - Include board identifier, board type, firmware/hardware, app version, start/end timestamps, duration, distance, Ah used, Ah regenerated, net Ah, route point count, and route summary stats.
+- [ ] Route summary metrics.
+  - Calculate GPS distance, max speed, average speed, route bounds, start/end coordinates, point count, and location accuracy summary.
+- [ ] Unit settings.
+  - Add metric/imperial preferences for distance, speed, and temperature.
+- [ ] Recording preferences.
+  - Add auto-record options for connection or movement.
+  - Add route-recording default.
+  - Decide whether to expose flush interval or keep it internal.
+- [ ] Testable BLE transport abstraction.
+  - Add a transport protocol for `BoardTelemetrySession`.
+  - Unit test bootstrap ordering, unlock detection, initial reads, and subscription behavior without CoreBluetooth.
+- [ ] More board validation.
+  - Test Pint X, XR, GT, Plus, and V1 behavior.
+  - Validate battery cells, firmware differences, and locked/hidden characteristic behavior.
+- [ ] Watch bridge.
+  - Keep iPhone as BLE and recording owner.
+  - Send live board state to Watch through WatchConnectivity.
+  - Let Watch send commands such as start/stop recording.
+- [ ] Legacy Gemini handshake decision.
+  - Keep deferred unless pre-4142 XR hardware becomes available for testing.
+  - Current Pint-focused hardware testing does not need this path.
+- [ ] Legacy/parser compatibility validation.
+  - Validate generated ride `.bin` logs against the legacy parser/import path.
+  - Add a testable export/import path for recorded rides.
 
 ## Feature Backlog
 
